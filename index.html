@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MEOW - Gatito Virtual</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body{
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(135deg, #fde7f0 0%, #ffe0f0 100%);
+  text-align:center;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h2{
+  margin: 6px;
+  font-size: 16px;
+  color: #c2185b;
+  text-shadow: 1px 1px 2px rgba(255,255,255,0.5);
+}
+
+canvas{
+  background:#fff;
+  border:3px solid #ff80ab;
+  border-radius:12px;
+  margin: 4px auto;
+  image-rendering: pixelated;
+  max-width: 95%;
+  box-shadow: 0 4px 12px rgba(255,128,171,0.3);
+}
+
+.panel{
+  background:#fff;
+  margin: 3px auto;
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  max-width: 95%;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+button{
+  font-family: 'Courier New', monospace;
+  padding: 5px 8px;
+  margin: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: #ff80ab;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+button:hover{
+  background: #ff4081;
+  transform: scale(1.05);
+}
+
+button:active{
+  transform: scale(0.95);
+}
+
+.barra{
+  width: 100%;
+  height: 8px;
+  background: #eee;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 3px 0;
+}
+.barra div{
+  height: 100%;
+  background: linear-gradient(90deg, #ff5252, #ff8a80);
+  transition: width 0.3s;
+}
+
+#mensaje{
+  min-height: 16px;
+  font-weight: bold;
+  animation: fadeIn 0.3s;
+  font-size: 10px;
+  margin: 2px 0;
+  color: #c2185b;
+}
+
+@keyframes fadeIn{
+  from{opacity:0; transform:translateY(-5px)}
+  to{opacity:1; transform:translateY(0)}
+}
+
+/* ===== JOYSTICK PEQUEÑO ===== */
+.joystick-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+#joystickContainer {
+  width: 70px;
+  height: 70px;
+  background: linear-gradient(135deg, #ffb3d9, #ffd6ec);
+  border-radius: 50%;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.1), 0 2px 8px rgba(255,128,171,0.2);
+  flex-shrink: 0;
+}
+
+#joystick {
+  width: 35px;
+  height: 35px;
+  background: linear-gradient(135deg, #ff80ab, #ff4081);
+  border-radius: 50%;
+  position: absolute;
+  top: 17.5px;
+  left: 17.5px;
+  cursor: pointer;
+  transition: top 0.1s, left 0.1s;
+  box-shadow: 0 2px 8px rgba(255,128,171,0.5);
+}
+
+#joystickHelp{
+  font-size: 9px;
+  color: #666;
+  max-width: 150px;
+  text-align: left;
+  line-height: 1.3;
+}
+
+/* ===== MENU INFERIOR COMPACTO ===== */
+.menuBottom{
+  background: linear-gradient(180deg, #fff, #ffeef5);
+  border-top: 3px solid #ff80ab;
+  display: flex;
+  justify-content: space-around;
+  padding: 3px 0;
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+  flex-shrink: 0;
+}
+
+.menuBottom button{
+  background: linear-gradient(135deg, #ffb3d9, #ff80ab);
+  color: #fff;
+  font-size: 16px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  padding: 0;
+  box-shadow: 0 2px 6px rgba(255,128,171,0.3);
+}
+
+.menuBottom button:hover{
+  background: linear-gradient(135deg, #ff80ab, #ff4081);
+  box-shadow: 0 3px 10px rgba(255,128,171,0.5);
+}
+
+/* ===== POPUP ===== */
+.popup{
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  animation: fadeIn 0.2s;
+}
+
+.popupContent{
+  background: linear-gradient(135deg, #fff, #ffeef5);
+  width: 90%;
+  max-width: 280px;
+  padding: 14px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  animation: scaleIn 0.3s;
+  max-height: 80vh;
+  overflow-y: auto;
+  border: 3px solid #ff80ab;
+}
+
+@keyframes scaleIn{
+  from{transform:scale(0.8); opacity:0}
+  to{transform:scale(1); opacity:1}
+}
+
+/* ===== STATS COMPACTOS ===== */
+.stat{
+  display: inline-block;
+  margin: 2px 3px;
+  padding: 3px 6px;
+  background: linear-gradient(135deg, #ffe0f0, #ffeff7);
+  border-radius: 6px;
+  font-size: 10px;
+  border: 1px solid #ffb3d9;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.content-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 50px;
+}
+
+@media (max-width: 400px) {
+  h2 { font-size: 14px; }
+  button { font-size: 9px; padding: 4px 6px; }
+  .stat { font-size: 9px; }
+  #joystickContainer { width: 65px; height: 65px; }
+  #joystick { width: 32px; height: 32px; top: 16.5px; left: 16.5px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="content-wrapper">
+  <h2>🐱 MEOW – tiny but real</h2>
+  <canvas id="game" width="340" height="300"></canvas>
+
+  <div class="panel">
+    <div class="stat">👆 <span id="clicks">0</span></div>
+    <div class="stat">⭐ Lv.<span id="nivel">1</span></div>
+    <div class="stat">🍗 <span id="comida">1</span></div>
+    <div class="stat">🎩 <span id="sombrero">0</span></div>
+    <div class="stat">🚗 <span id="auto">0</span></div>
+    <br>
+    <span style="font-size:9px">💕 <span id="animoTxt">😊</span> (<span id="animoNum">100</span>%) | 🍖 Hambre</span>
+    <div class="barra"><div id="hambre"></div></div>
+  </div>
+
+  <!-- Botones compactos -->
+  <div class="panel">
+    <div class="btn-row">
+      <button onclick="darComida()">🍗 Comer</button>
+      <button onclick="comprarComida()">💰 25</button>
+      <button onclick="comprarSombrero()">🎩</button>
+      <button onclick="comprarAuto()">🚗+</button>
+      <button onclick="subirAlAuto()">🐱🚗</button>
+      <button onclick="cambiarColorAuto()">🎨</button>
+    </div>
+  </div>
+
+  <!-- Joystick compacto -->
+  <div class="joystick-wrapper">
+    <div id="joystickContainer">
+      <div id="joystick"></div>
+    </div>
+    <div id="joystickHelp">🕹️ Mueve al gatito<br><span style="font-size:8px">(o auto si está dentro)</span></div>
+  </div>
+
+  <div id="mensaje"></div>
+</div>
+
+<!-- MENU INFERIOR -->
+<div class="menuBottom">
+  <button onclick="openPop('sombreros')" title="Sombreros">🎩</button>
+  <button onclick="openPop('autos')" title="Autos">🚗</button>
+  <button onclick="openPop('enemigos')" title="Enemigos">👾</button>
+  <button onclick="openPop('gatito')" title="Gatito">🐱</button>
+  <button onclick="openPop('mapa')" title="Mapa">🗺️</button>
+</div>
+
+<!-- POPUP -->
+<div id="popup" class="popup" onclick="closePop()">
+  <div class="popupContent" onclick="event.stopPropagation()">
+    <div id="popupText"></div><br />
+    <button onclick="closePop()">✖ Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ===== CANVAS ===== */
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+const P = 10;
+const px = (x, y, col) => {
+  ctx.fillStyle = col;
+  ctx.fillRect(x * P, y * P, P, P);
+};
+
+/* ===== AUDIO ===== */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(f = 600, d = 0.06, v = 0.12) {
+  try {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.frequency.value = f;
+    g.gain.value = v;
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+    o.stop(audioCtx.currentTime + d);
+  } catch(e) {
+    console.log('Audio error:', e);
+  }
+}
+
+/* ===== ESTADO ===== */
+let clicks = 0,
+  comida = 1,
+  progreso = 0,
+  nivel = 1;
+let necesitaComer = false;
+let sombrero = 0,
+  auto = 0;
+let tick = 0;
+let touchAnim = 0;
+let enemigoX = -20;
+
+let skin = 0;
+let animo = 100;
+let durmiendo = false;
+
+let gatitoEnAuto = false;
+const coloresAuto = ["#2196f3", "#4caf50", "#ff9800", "#9c27b0", "#e91e63"];
+let colorAutoIndex = 0;
+
+// Posiciones del gatito (cuando NO está en auto)
+let gatitoX = 13;
+let gatitoY = 13;
+const gatitoMinX = 0;
+const gatitoMaxX = 25;
+const gatitoMinY = 0;
+const gatitoMaxY = 21;
+
+// Posiciones del auto
+let autoX = 13;
+let autoY = 20;
+const autoMinX = 0;
+const autoMaxX = 29;
+const autoMinY = 0;
+const autoMaxY = 27;
+
+// Velocidades
+let gatitoVelX = 0;
+let gatitoVelY = 0;
+let autoVelX = 0;
+let autoVelY = 0;
+
+// Estado joystick
+const joystickContainer = document.getElementById("joystickContainer");
+const joystick = document.getElementById("joystick");
+
+let dragging = false;
+
+/* ===== DIBUJO ===== */
+function catColor() {
+  if (skin === 1) return "#ffe0b2";
+  if (skin === 2) return "#cfd8dc";
+  return "#ffccbc";
+}
+
+function drawCatEnPos(baseX, baseY) {
+  let bounce = durmiendo ? 0 : Math.sin(tick / 12) * 1.2 - touchAnim * 2;
+  let col = necesitaComer ? "#ffb3b3" : catColor();
+
+  for (let x = 0; x <= 8; x++)
+    for (let y = 0; y <= 8; y++) px(baseX + x, baseY + y + bounce, col);
+
+  px(baseX + 0, baseY - 1 + bounce, col);
+  px(baseX + 1, baseY - 2 + bounce, col);
+  px(baseX + 8, baseY - 1 + bounce, col);
+  px(baseX + 7, baseY - 2 + bounce, col);
+
+  // ojos
+  let ojosY = durmiendo ? baseY + 4 + bounce : baseY + 3 + bounce;
+  px(baseX + 2, ojosY, "#000");
+  px(baseX + 6, ojosY, "#000");
+
+  // boquita kawaii
+  if(!durmiendo){
+    px(baseX + 3, baseY + 6 + bounce, "#000");
+    px(baseX + 4, baseY + 7 + bounce, "#000");
+    px(baseX + 5, baseY + 6 + bounce, "#000");
+  }
+
+  drawSombreroEnPos(baseX, baseY + bounce);
+
+  if (!durmiendo && !necesitaComer && tick % 40 === 0) beep(80, 0.05, 0.03);
+  if (touchAnim > 0) touchAnim--;
+}
+
+function drawSombreroEnPos(baseX, baseY) {
+  let y = baseY - 1;
+  if (sombrero >= 1) {
+    px(baseX + 2, y, "#555");
+    px(baseX + 3, y, "#777");
+    px(baseX + 4, y, "#777");
+    px(baseX + 5, y, "#555");
+    px(baseX + 2, y - 1, "#999");
+    px(baseX + 3, y - 1, "#ccc");
+    px(baseX + 4, y - 1, "#ccc");
+    px(baseX + 5, y - 1, "#999");
+  }
+  if (sombrero >= 2) {
+    px(baseX + 1, y, "#444");
+    px(baseX + 6, y, "#444");
+    px(baseX + 0, y - 1, "#666");
+    px(baseX + 7, y - 1, "#666");
+  }
+  if (sombrero >= 4) {
+    px(baseX + 3, y - 2, "#b00");
+    px(baseX + 4, y - 2, "#b00");
+    px(baseX + 2, y - 2, "#900");
+    px(baseX + 5, y - 2, "#900");
+  }
+  if (sombrero >= 6) {
+    px(baseX + 2, y - 3, "gold");
+    px(baseX + 4, y - 3, "gold");
+  }
+}
+
+function drawCat() {
+  if (!gatitoEnAuto) {
+    // El gatito se mueve con joystick
+    gatitoX += gatitoVelX;
+    gatitoY += gatitoVelY;
+
+    // Limites
+    if (gatitoX < gatitoMinX) gatitoX = gatitoMinX;
+    if (gatitoX > gatitoMaxX) gatitoX = gatitoMaxX;
+    if (gatitoY < gatitoMinY) gatitoY = gatitoMinY;
+    if (gatitoY > gatitoMaxY) gatitoY = gatitoMaxY;
+
+    drawCatEnPos(Math.floor(gatitoX), Math.floor(gatitoY));
+
+    // Fricción
+    gatitoVelX *= 0.9;
+    gatitoVelY *= 0.9;
+    if(Math.abs(gatitoVelX) < 0.01) gatitoVelX = 0;
+    if(Math.abs(gatitoVelY) < 0.01) gatitoVelY = 0;
+  }
+}
+
+function shadeColor(color, percent) {
+  let f = parseInt(color.slice(1), 16),
+    t = 255,
+    R = f >> 16,
+    G = (f >> 8) & 0x00ff,
+    B = f & 0x0000ff;
+  return (
+    "#" +
+    (
+      0x1000000 +
+      (Math.round((t - R) * (percent / 100)) + R) * 0x10000 +
+      (Math.round((t - G) * (percent / 100)) + G) * 0x100 +
+      (Math.round((t - B) * (percent / 100)) + B)
+    )
+      .toString(16)
+      .slice(1)
+  );
+}
+
+function drawAuto() {
+  if (auto <= 0) return;
+
+  // Aplicar velocidad solo si el gatito está en el auto
+  if (gatitoEnAuto) {
+    autoX += autoVelX;
+    autoY += autoVelY;
+
+    if (autoX < autoMinX) autoX = autoMinX;
+    if (autoX > autoMaxX) autoX = autoMaxX;
+    if (autoY < autoMinY) autoY = autoMinY;
+    if (autoY > autoMaxY) autoY = autoMaxY;
+
+    // Fricción
+    autoVelX *= 0.9;
+    autoVelY *= 0.9;
+    if(Math.abs(autoVelX) < 0.01) autoVelX = 0;
+    if(Math.abs(autoVelY) < 0.01) autoVelY = 0;
+  }
+
+  let x = Math.floor(autoX);
+  let y = Math.floor(autoY);
+
+  // chispas
+  if (auto >= 3 && gatitoEnAuto && (Math.abs(autoVelX) > 0.1 || Math.abs(autoVelY) > 0.1) && Math.random() < 0.3) {
+    px(x - 1, y + 1, "#ff0");
+    px(x + 5, y + 1, "#ff0");
+  }
+
+  // ruedas
+  const ruedaCol = tick % 4 < 2 ? "#000" : "#333";
+  px(x + 1, y + 2, ruedaCol);
+  px(x + 4, y + 2, ruedaCol);
+
+  // cuerpo auto
+  const colBase = coloresAuto[colorAutoIndex];
+  const col1 = shadeColor(colBase, 20);
+  const col2 = shadeColor(colBase, 40);
+  const col3 = shadeColor(colBase, 60);
+
+  px(x, y, colBase);
+  px(x + 1, y, col1);
+  px(x + 2, y, col2);
+  px(x + 3, y, col1);
+  px(x + 4, y, colBase);
+
+  // techo
+  px(x + 1, y - 1, col3);
+  px(x + 2, y - 1, col3);
+  px(x + 3, y - 1, col3);
+
+  // ventana
+  px(x + 2, y, "#bbdefb");
+
+  // Si el gatito está en el auto
+  if (gatitoEnAuto) {
+    drawCatEnPos(x, y - 7);
+  }
+}
+
+function drawEnemigo() {
+  if (nivel < 3) return;
+  if (Math.random() < 0.002) enemigoX = -15;
+  if (enemigoX > -15) {
+    enemigoX += 0.6;
+    px(enemigoX, 26, "#800");
+    px(enemigoX + 1, 26, "#800");
+    px(enemigoX, 27, "#a00");
+    px(enemigoX + 1, 27, "#a00");
+    
+    if(tick % 10 < 5){
+      px(enemigoX, 26, "#ff0");
+      px(enemigoX + 1, 26, "#ff0");
+    }
+    
+    if (enemigoX > 38) {
+      animo -= 10;
+      mensaje.textContent = "👾 Te asustaron";
+      beep(100, 0.2);
+      enemigoX = -15;
+    }
+  }
+}
+
+function loop() {
+  ctx.clearRect(0, 0, c.width, c.height);
+  
+  if(tick % 60 < 30){
+    ctx.fillStyle = "#f9f9f9";
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  
+  drawAuto();
+  drawCat();
+  drawEnemigo();
+
+  if (durmiendo && tick % 30 === 0 && animo < 100) animo++;
+  if (!durmiendo && tick % 120 === 0) animo--;
+
+  animo = Math.max(0, Math.min(100, animo));
+  animoTxt.textContent = animo > 70 ? "😊" : animo > 30 ? "😐" : "😿";
+  document.getElementById("animoNum").textContent = animo;
+
+  tick++;
+}
+
+/* ===== INTERACCION ===== */
+c.onclick = () => {
+  audioCtx.resume();
+  if (durmiendo) {
+    mensaje.textContent = "💤 Durmiendo";
+    beep(200, 0.1);
+    return;
+  }
+  touchAnim = 3;
+  beep(700, 0.05);
+
+  if (necesitaComer) {
+    mensaje.textContent = "😿 Hambre";
+    beep(300, 0.1);
+    return;
+  }
+  clicks++;
+  progreso++;
+
+  if (clicks % 200 === 0) {
+    nivel++;
+    mensaje.textContent = "🎉 Nivel " + nivel;
+    beep(800, 0.2);
+  }
+  if (progreso >= 100) {
+    necesitaComer = true;
+    progreso = 100;
+    mensaje.textContent = "🍗 Comer";
+    beep(400, 0.15);
+  }
+
+  actualizar();
+  guardar();
+};
+
+/* ===== ACCIONES ===== */
+function darComida() {
+  if (!necesitaComer) {
+    mensaje.textContent = "😺 Lleno";
+    beep(120);
+    return;
+  }
+  if (comida <= 0) {
+    mensaje.textContent = "❌ Sin comida";
+    beep(120);
+    return;
+  }
+  comida--;
+  necesitaComer = false;
+  progreso = 0;
+  beep(500, 0.15);
+  mensaje.textContent = "😋 ¡Ñam!";
+  animo = Math.min(100, animo + 5);
+  actualizar();
+  guardar();
+}
+
+function comprarComida() {
+  if (clicks < 25) {
+    mensaje.textContent = "❌ Necesitas 25";
+    beep(120);
+    return;
+  }
+  clicks -= 25;
+  comida++;
+  beep(600, 0.1);
+  mensaje.textContent = "🍗 +1 comida";
+  actualizar();
+  guardar();
+}
+
+function comprarSombrero() {
+  if (sombrero >= Math.floor(nivel / 2) * 2) {
+    mensaje.textContent = "🔒 Sube nivel";
+    beep(120);
+    return;
+  }
+  sombrero++;
+  beep(800, 0.12);
+  mensaje.textContent = "🎩 ¡Nuevo!";
+  actualizar();
+  guardar();
+}
+
+function comprarAuto() {
+  if (auto >= nivel) {
+    mensaje.textContent = "🔒 Nivel bajo";
+    beep(120);
+    return;
+  }
+  auto++;
+  
+  // MEJORA: Cuando compras el auto, aparece debajo del gatito
+  if (auto === 1) {
+    autoX = gatitoX;
+    autoY = gatitoY + 8;
+  }
+  
+  beep(850, 0.12);
+  mensaje.textContent = "🚗 Mejorado";
+  actualizar();
+  guardar();
+}
+
+function subirAlAuto() {
+  if (auto <= 0) {
+    mensaje.textContent = "❌ Sin auto";
+    beep(120);
+    return;
+  }
+  gatitoEnAuto = !gatitoEnAuto;
+  
+  // Al subir, sincroniza posiciones
+  if (gatitoEnAuto) {
+    autoX = gatitoX;
+    autoY = gatitoY + 7;
+  }
+  
+  mensaje.textContent = gatitoEnAuto ? "🐱 Dentro" : "🐱 Fuera";
+  beep(700, 0.1);
+  actualizar();
+}
+
+function cambiarColorAuto() {
+  if (auto <= 0) {
+    mensaje.textContent = "❌ Sin auto";
+    beep(120);
+    return;
+  }
+  colorAutoIndex = (colorAutoIndex + 1) % coloresAuto.length;
+  mensaje.textContent = "🚗 Nuevo color";
+  beep(700, 0.1);
+}
+
+/* ===== POPUPS ===== */
+function openPop(t) {
+  let txt = "";
+  if (t == "sombreros")
+    txt = `🎩 <b>Sombreros:</b> ${sombrero}<br><br>Cada 2 niveles<br>Nivel: ${nivel}`;
+  else if (t == "autos")
+    txt = `🚗 <b>Auto:</b> ${auto}<br>Color: <span style="color:${coloresAuto[colorAutoIndex]}; font-size:24px">●</span><br>Gatito: ${gatitoEnAuto ? "✅" : "❌"}`;
+  else if (t == "enemigos")
+    txt = `👾 <b>Enemigos</b><br><br>Desde nivel 3<br>Ánimo: ${animo}/100`;
+  else if (t == "gatito")
+    txt = `🐱 <b>Mi Gatito</b><br><br>Skin: ${skin === 0 ? "Rosa" : skin === 1 ? "Crema" : "Gris"}<br>${durmiendo ? "💤" : "😊"}<br><br><button onclick='cambiarSkin()'>🎨 Skin</button><br><button onclick='toggleDormir()'>${durmiendo ? "☀️" : "💤"}</button>`;
+  else if (t == "mapa") 
+    txt = `🗺️ <b>Mundo MEOW</b><br><br>¡Mueve al gatito con el joystick!`;
+  document.getElementById("popupText").innerHTML = txt;
+  document.getElementById("popup").style.display = "flex";
+}
+
+function closePop() {
+  document.getElementById("popup").style.display = "none";
+}
+
+/* ===== JOYSTICK ===== */
+function handleJoystickMove(clientX, clientY) {
+  const rect = joystickContainer.getBoundingClientRect();
+  let x = clientX - rect.left;
+  let y = clientY - rect.top;
+
+  const centerX = rect.width / 2;
+  const centerY = rect.height / 2;
+  let dx = x - centerX;
+  let dy = y - centerY;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const maxDist = rect.width / 2;
+
+  if (dist > maxDist) {
+    dx = (dx / dist) * maxDist;
+    dy = (dy / dist) * maxDist;
+  }
+
+  joystick.style.left = centerX + dx - joystick.offsetWidth / 2 + "px";
+  joystick.style.top = centerY + dy - joystick.offsetHeight / 2 + "px";
+
+  let normX = dx / maxDist;
+  let normY = dy / maxDist;
+
+  const speed = 0.8;
+  
+  // MEJORA: Siempre mueve algo - gatito o auto
+  if (gatitoEnAuto) {
+    autoVelX = normX * speed;
+    autoVelY = normY * speed;
+  } else {
+    gatitoVelX = normX * speed;
+    gatitoVelY = normY * speed;
+  }
+}
+
+function resetJoystick() {
+  joystick.style.left = "17.5px";
+  joystick.style.top = "17.5px";
+  
+  // Detener movimiento
+  if (gatitoEnAuto) {
+    autoVelX = 0;
+    autoVelY = 0;
+  } else {
+    gatitoVelX = 0;
+    gatitoVelY = 0;
+  }
+}
+
+joystick.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  dragging = true;
+  joystick.setPointerCapture(e.pointerId);
+  beep(500, 0.05, 0.05);
+});
+
+joystick.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  e.preventDefault();
+  handleJoystickMove(e.clientX, e.clientY);
+});
+
+joystick.addEventListener("pointerup", (e) => {
+  e.preventDefault();
+  dragging = false;
+  resetJoystick();
+});
+
+joystick.addEventListener("pointercancel", (e) => {
+  dragging = false;
+  resetJoystick();
+});
+
+/* ===== EXTRAS ===== */
+function cambiarSkin() {
+  skin = (skin + 1) % 3;
+  const skins = ["Rosa", "Crema", "Gris"];
+  mensaje.textContent = "🎨 " + skins[skin];
+  beep(700, 0.1);
+  guardar();
+  // NO cerramos el popup inmediatamente para evitar el crash
+  setTimeout(() => {
+    closePop();
+    actualizar();
+  }, 100);
+}
+
+function toggleDormir() {
+  durmiendo = !durmiendo;
+  mensaje.textContent = durmiendo ? "💤 Duerme" : "😺 Despierto";
+  beep(500, 0.1);
+  guardar();
+  // NO cerramos el popup inmediatamente para evitar el crash
+  setTimeout(() => {
+    closePop();
+    actualizar();
+  }, 100);
+}
+
+/* ===== UTIL ===== */
+const clicksEl = document.getElementById("clicks");
+const comidaEl = document.getElementById("comida");
+const nivelEl = document.getElementById("nivel");
+const sombreroEl = document.getElementById("sombrero");
+const autoEl = document.getElementById("auto");
+const hambreEl = document.querySelector(".barra div");
+const animoTxt = document.getElementById("animoTxt");
+const mensaje = document.getElementById("mensaje");
+
+function actualizar() {
+  clicksEl.textContent = clicks;
+  comidaEl.textContent = comida;
+  nivelEl.textContent = nivel;
+  sombreroEl.textContent = sombrero;
+  autoEl.textContent = auto;
+  hambreEl.style.width = 100 - progreso + "%";
+  animoTxt.textContent = animo > 70 ? "😊" : animo > 30 ? "😐" : "😿";
+  document.getElementById("animoNum").textContent = animo;
+}
+
+function guardar() {
+  try {
+    localStorage.setItem(
+      "meowFinal",
+      JSON.stringify({
+        clicks, comida, progreso, necesitaComer, nivel, sombrero, auto,
+        skin, animo, durmiendo, gatitoEnAuto, colorAutoIndex,
+        autoX, autoY, gatitoX, gatitoY
+      })
+    );
+  } catch(e) {
+    console.log('Error guardando:', e);
+  }
+}
+
+function cargar() {
+  try {
+    const d = JSON.parse(localStorage.getItem("meowFinal"));
+    if (d) Object.assign(window, d);
+  } catch(e) {
+    console.log('Error cargando:', e);
+  }
+}
+
+cargar();
+actualizar();
+setInterval(loop, 1000 / 30);
+</script>
+
+</body>
+</html>
